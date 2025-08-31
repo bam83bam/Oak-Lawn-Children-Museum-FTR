@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zip Code Saturation Analysis Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f8fafc;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-card h3 {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .stat-card .value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #4f46e5;
+        }
+        
+        .controls {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: end;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .control-group label {
+            font-weight: 600;
+            color: #374151;
+        }
+        
+        .control-group select, .control-group input {
+            padding: 8px 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+        
+        .control-group select:focus, .control-group input:focus {
+            outline: none;
+            border-color: #4f46e5;
+        }
+        
+        .chart-section {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        
+        .chart-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #1f2937;
+        }
+        
+        .table-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .table-header {
+            background: #f9fafb;
+            padding: 20px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .table-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #1f2937;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            background: #f3f4f6;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        
+        th.text-right {
+            text-align: right;
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #f3f4f6;
+        }
+        
+        td.text-right {
+            text-align: right;
+        }
+        
+        tr:hover {
+            background-color: #f9fafb;
+        }
+        
+        .rank {
+            font-weight: bold;
+            color: #6b7280;
+        }
+        
+        .zip-code {
+            font-weight: 600;
+            color: #1f2937;
+        }
+        
+        .saturation-high {
+            color: #dc2626;
+            font-weight: bold;
+        }
+        
+        .insights {
+            background: linear-gradient(135deg, #e0f2fe 0%, #f3e5f5 100%);
+            padding: 25px;
+            border-radius: 10px;
+            margin-top: 30px;
+        }
+        
+        .insights h3 {
+            color: #1e40af;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+        
+        .insights ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .insights li {
+            margin-bottom: 8px;
+            padding-left: 20px;
+            position: relative;
+            color: #1f2937;
+        }
+        
+        .insights li::before {
+            content: "•";
+            color: #4f46e5;
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            height: 400px;
+        }
+        
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Zip Code Saturation Analysis</h1>
+            <p>Healthcare Admission Rates by Geographic Area</p>
+        </div>
+        
+        <div class="stats-grid" id="statsGrid">
+            <!-- Stats will be populated by JavaScript -->
+        </div>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label for="sortBy">Sort by:</label>
+                <select id="sortBy">
+                    <option value="saturation">Saturation Rate</option>
+                    <option value="admissions">Total Admissions</option>
+                    <option value="population">Population Size</option>
+                    <option value="zip">Zip Code</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="showTop">Display top:</label>
+                <select id="showTop">
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                    <option value="200">All</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="minSaturation">Min Saturation (per 10K):</label>
+                <input type="number" id="minSaturation" placeholder="0" min="0" step="1">
+            </div>
+        </div>
+        
+        <div class="chart-section">
+            <div class="chart-title">Top Zip Codes by Saturation Rate</div>
+            <div class="chart-wrapper">
+                <canvas id="saturationChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-section">
+            <div class="chart-title">Admissions vs Population Distribution</div>
+            <div class="chart-wrapper">
+                <canvas id="scatterChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="table-container">
+            <div class="table-header">
+                <div class="table-title">Detailed Saturation Analysis</div>
+            </div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Zip Code</th>
+                            <th class="text-right">Admissions</th>
+                            <th class="text-right">Population</th>
+                            <th class="text-right">Saturation/10K</th>
+                            <th class="text-right">Saturation/1K</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dataTable">
+                        <!-- Table rows will be populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="insights" id="insights">
+            <!-- Insights will be populated by JavaScript -->
+        </div>
+    </div>
+
+    <script>
+        // Data processing and visualization
+        const rawData = `60453	16492	57098
+60655	5070	27794
+60643	4328	47802
+60638	3415	58250
+60805	3113	19498
+60459	2547	28822
+60629	2086	109292
+60652	1950	41431
+60462	1726	40700
+60632	1700	87831
+60452	1548	26511
+60803	1540	22089
+60415	1539	14147
+60455	1483	16765
+60457	1435	14674
+60463	1419	13359
+60465	1413	18139
+60620	1369	66511
+60628	1058	59212
+60482	987	10878
+60458	928	14153
+60477	900	36393
+60804	743	83223
+60445	740	14445
+60617	677	79284
+60525	672	31453
+60467	585	24952
+60402	579	63867
+60487	564	25881
+60406	556	24887
+60464	539	9889
+60619	539	59892
+60653	533	34608
+60608	529	81459
+60438	495	28802
+60456	446	4244
+60430	444	19993
+60623	415	77061
+60636	410	31007
+60411	392	52395
+60527	363	29024
+60423	341	32813
+60609	322	64268
+60615	309	42752
+60480	280	5319
+60513	245	19264
+60409	222	35253
+60546	217	16582
+60616	216	54456
+60439	208	24255
+60637	206	52418
+60478	205	16549
+60501	196	11490
+60443	187	20606
+60827	186	24887
+60473	176	21407
+60419	168	20979
+60422	151	9885
+60428	151	10980
+60633	147	12485
+60558	141	13353
+60426	127	23066
+60425	124	8730
+60521	122	18097
+60526	119	13341
+60466	110	21123
+60469	108	5295
+60645	107	46856
+60126	105	47759
+60649	101	48720
+60618	100	91896
+60612	98	34699
+60621	96	27318
+60651	96	63892
+60639	94	84505
+60429	85	14602
+60302	80	32589
+60647	76	85589
+60605	72	34256
+60656	71	28726
+60534	67	10362
+60154	64	16524
+60642	61	21124
+60471	59	12845
+60472	59	4961
+60630	59	54242
+60659	58	42008
+60654	55	24303
+60162	53	8133
+60610	49	45282
+60626	48	50027
+60707	47	40897
+60634	45	74418
+60160	40	24513
+60640	40	66884
+60641	40	67400
+60644	40	48317
+60622	38	53696
+60624	36	35711
+60130	35	14000
+60304	35	17218
+60155	34	7906
+60164	34	21248
+60461	33	4678
+60625	30	78467
+60007	28	32485
+60104	27	18390
+60614	27	70444
+60056	24	55989
+60153	23	23173
+60004	22	51884
+60172	22	24231
+60631	22	30308
+60643	21	47802
+60133	20	36850
+60201	20	43555
+60005	19	29022
+60657	19	71268
+60103	18	41825
+60018	17	29302
+60643	17	47802
+60646	17	28499
+60714	17	30463
+60607	16	30197
+60661	16	11516
+60176	15	11454
+60602	15	1127
+60613	15	51334
+60660	15	42750
+60141	14	269
+60475	14	10103
+60476	14	1876
+60712	14	13179
+60611	12	36036
+60621	12	27318
+60068	11	39227
+60077	11	28651
+60606	11	3527
+60016	10	60520
+60053	10	24687
+60131	10	18059
+60193	10	39467
+60603	10	1126
+60025	9	40877
+60107	9	38965
+60171	9	10482
+60305	9	11489
+60458	9	14153
+60120	8	50774
+60194	8	19932
+60202	8	32818
+60043	7	2543
+60195	7	4698
+60601	7	16292
+60010	6	45970
+60076	6	32973
+60090	6	38340
+60192	6	16662
+60301	6	3508
+60604	6	653
+60643	6	47802
+60805	6	19498
+60070	5	15549
+60706	5	24028
+60008	4	22949
+60022	4	8415
+60089	4	42781
+60165	4	4504
+60453	3	57098
+60558	3	13353
+60643	3	47802
+60805	3	19498
+60015	2	27720
+60067	2	38118
+60074	2	36296
+60453	2	57098
+60471	2	12845
+60609	2	64268
+60163	1	5205`;
+
+        let processedData = [];
+        let charts = {};
+
+        function processData() {
+            const lines = rawData.trim().split('\n');
+            const dataMap = new Map();
+            
+            // Aggregate data by zip code (some zip codes appear multiple times)
+            for (const line of lines) {
+                const [zip, admissions, population] = line.split('\t');
+                const admissionCount = parseInt(admissions);
+                const popCount = parseInt(population);
+                
+                if (!isNaN(popCount) && popCount > 0) {
+                    if (dataMap.has(zip)) {
+                        // If zip exists, add admissions
+                        const existing = dataMap.get(zip);
+                        existing.admissions += admissionCount;
+                    } else {
+                        dataMap.set(zip, {
+                            zip,
+                            admissions: admissionCount,
+                            population: popCount
+                        });
+                    }
+                }
+            }
+            
+            // Convert to array and calculate saturation
+            processedData = Array.from(dataMap.values()).map(item => ({
+                ...item,
+                saturation: (item.admissions / item.population) * 10000,
+                saturationPer1K: (item.admissions / item.population) * 1000
+            }));
+        }
+
+        function updateStats() {
+            const totalZipCodes = processedData.length;
+            const totalAdmissions = processedData.reduce((sum, item) => sum + item.admissions, 0);
+            const totalPopulation = processedData.reduce((sum, item) => sum + item.population, 0);
+            const avgSaturation = processedData.reduce((sum, item) => sum + item.saturation, 0) / totalZipCodes;
+            const maxSaturation = Math.max(...processedData.map(item => item.saturation));
+            
+            document.getElementById('statsGrid').innerHTML = `
+                <div class="stat-card">
+                    <h3>Total Zip Codes</h3>
+                    <div class="value">${totalZipCodes}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Total Admissions</h3>
+                    <div class="value">${totalAdmissions.toLocaleString()}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Total Population</h3>
+                    <div class="value">${totalPopulation.toLocaleString()}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Average Saturation</h3>
+                    <div class="value">${avgSaturation.toFixed(1)}/10K</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Highest Saturation</h3>
+                    <div class="value">${maxSaturation.toFixed(1)}/10K</div>
+                </div>
+            `;
+        }
+
+        function sortData(sortBy) {
+            return [...processedData].sort((a, b) => {
+                switch (sortBy) {
+                    case 'saturation':
+                        return b.saturation - a.saturation;
+                    case 'admissions':
+                        return b.admissions - a.admissions;
+                    case 'population':
+                        return b.population - a.population;
+                    case 'zip':
+                        return a.zip.localeCompare(b.zip);
+                    default:
+                        return b.saturation - a.saturation;
+                }
+            });
+        }
+
+        function filterData(data, minSaturation) {
+            if (!minSaturation || minSaturation === '') return data;
+            return data.filter(item => item.saturation >= parseFloat(minSaturation));
+        }
+
+        function updateTable() {
+            const sortBy = document.getElementById('sortBy').value;
+            const showTop = parseInt(document.getElementById('showTop').value);
+            const minSaturation = document.getElementById('minSaturation').value;
+            
+            let sortedData = sortData(sortBy);
+            sortedData = filterData(sortedData, minSaturation);
+            
+            const displayData = showTop === 200 ? sortedData : sortedData.slice(0, showTop);
+            
+            const tableBody = document.getElementById('dataTable');
+            tableBody.innerHTML = displayData.map((item, index) => `
+                <tr>
+                    <td class="rank">${index + 1}</td>
+                    <td class="zip-code">${item.zip}</td>
+                    <td class="text-right">${item.admissions.toLocaleString()}</td>
+                    <td class="text-right">${item.population.toLocaleString()}</td>
+                    <td class="text-right ${item.saturation > 500 ? 'saturation-high' : ''}">${item.saturation.toFixed(2)}</td>
+                    <td class="text-right">${item.saturationPer1K.toFixed(2)}</td>
+                </tr>
+            `).join('');
+            
+            updateCharts(displayData.slice(0, 20)); // Top 20 for charts
+        }
+
+        function updateCharts(data) {
+            // Destroy existing charts
+            Object.values(charts).forEach(chart => {
+                if (chart) chart.destroy();
+            });
+
+            // Bar Chart
+            const barCtx = document.getElementById('saturationChart').getContext('2d');
+            charts.barChart = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: data.map(item => item.zip),
+                    datasets: [{
+                        label: 'Saturation Rate (per 10K)',
+                        data: data.map(item => item.saturation),
+                        backgroundColor: 'rgba(79, 70, 229, 0.8)',
+                        borderColor: 'rgba(79, 70, 229, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Saturation Rate (per 10K population)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Zip Code'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Scatter Chart
+            const scatterCtx = document.getElementById('scatterChart').getContext('2d');
+            charts.scatterChart = new Chart(scatterCtx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Zip Codes',
+                        data: processedData.slice(0, 100).map(item => ({
+                            x: item.population,
+                            y: item.admissions,
+                            zip: item.zip,
+                            saturation: item.saturation
+                        })),
+                        backgroundColor: 'rgba(239, 68, 68, 0.6)',
+                        borderColor: 'rgba(239, 68, 68, 1)',
+                        pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                title: function(context) {
+                                    return `Zip: ${context[0].raw.zip}`;
+                                },
+                                label: function(context) {
+                                    const point = context.raw;
+                                    return [
+                                        `Population: ${point.x.toLocaleString()}`,
+                                        `Admissions: ${point.y.toLocaleString()}`,
+                                        `Saturation: ${point.saturation.toFixed(1)}/10K`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Population'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Admissions'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateInsights() {
+            const saturations = processedData.map(item => item.saturation);
+            const maxSat = Math.max(...saturations);
+            const minSat = Math.min(...saturations);
+            const medianSat = saturations.sort((a, b) => a - b)[Math.floor(saturations.length / 2)];
+            const totalAdmissions = processedData.reduce((sum, item) => sum + item.admissions, 0);
+            const totalPopulation = processedData.reduce((sum, item) => sum + item.population, 0);
+            const overallRate = (totalAdmissions / totalPopulation) * 10000;
+            
+            const topZip = processedData.reduce((max, item) => item.saturation > max.saturation ? item : max);
+            
+            document.getElementById('insights').innerHTML = `
+                <h3>Key Policy Insights</h3>
+                <ul>
+                    <li>Highest saturation area: Zip ${topZip.zip} with ${topZip.saturation.toFixed(1)} admissions per 10K population</li>
+                    <li>Variation range: ${(maxSat - minSat).toFixed(1)} point spread between highest and lowest saturation areas</li>
+                    <li>Median saturation rate: ${medianSat.toFixed(1)} per 10K population</li>
+                    <li>System-wide admission rate: ${overallRate.toFixed(1)} per 10K population</li>
+                    <li>Areas above median represent ${Math.round((processedData.filter(item => item.saturation > medianSat).length / processedData.length) * 100)}% of zip codes but may indicate resource concentration</li>
+                    <li>Geographic disparities suggest potential need for resource redistribution or capacity planning</li>
+                </ul>
+            `;
+        }
+
+        // Event listeners
+        document.getElementById('sortBy').addEventListener('change', updateTable);
+        document.getElementById('showTop').addEventListener('change', updateTable);
+        document.getElementById('minSaturation').addEventListener('input', updateTable);
+
+        // Initialize
+        processData();
+        updateStats();
+        updateTable();
+        updateInsights();
+    </script>
+</body>
+</html>
